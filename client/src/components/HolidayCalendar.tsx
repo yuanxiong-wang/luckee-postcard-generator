@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import {
   getHolidayDateForYear,
+  getHolidayDaysOff,
   getHolidaysByRegion,
 } from "@/lib/holidays";
 import type { AppRegion, Holiday } from "@/lib/holidays";
@@ -32,7 +33,7 @@ export function HolidayCalendar({
   region = "all",
 }: HolidayCalendarProps) {
   const [expandedMonth, setExpandedMonth] = useState<number | null>(null);
-  const year = new Date().getFullYear();
+  const [year, setYear] = useState(() => new Date().getFullYear());
   const holidaysByMonth = useMemo(() => {
     const grouped: Holiday[][] = Array.from({ length: 12 }, () => []);
     for (const holiday of getHolidaysByRegion(region, year)) {
@@ -43,9 +44,15 @@ export function HolidayCalendar({
 
   return (
     <div className="w-full rounded-lg border border-border bg-white p-6 shadow-sm">
-      <h2 className="mb-6 text-2xl font-bold text-foreground">
-        Holiday Calendar
-      </h2>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
+        <h2 className="text-2xl font-bold text-foreground">Holiday Calendar</h2>
+        <div className="flex items-center gap-3">
+          <button type="button" onClick={() => setYear(year - 1)} aria-label="Previous year" className="rounded border px-3 py-1">&lsaquo;</button>
+          <span aria-live="polite" className="font-semibold">{year}</span>
+          <button type="button" onClick={() => setYear(year + 1)} aria-label="Next year" className="rounded border px-3 py-1">&rsaquo;</button>
+        </div>
+      </div>
+      <p className="mb-6 text-sm text-muted-foreground">Occasion dates guide greetings. Days off shown are typical US federal or UK bank holidays; local rules and exceptional holidays can differ. Canadian days off vary by province and employer.</p>
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
         {MONTH_NAMES.map((month, monthIndex) => {
@@ -86,11 +93,18 @@ export function HolidayCalendar({
                     >
                       <div className="font-medium">{holiday.name}</div>
                       <div className="text-sm opacity-75">
-                        {getHolidayDateForYear(holiday, year).toLocaleDateString(
+                        Occasion: {getHolidayDateForYear(holiday, year).toLocaleDateString(
                           "en-US",
-                          { month: "short", day: "numeric" }
+                          { year: "numeric", month: "short", day: "numeric" }
                         )}
                       </div>
+                      {holiday.id === "summer-bank-holiday" && <div className="text-xs opacity-75">Occasion above: England, Wales and Northern Ireland</div>}
+                      {getHolidayDaysOff(holiday, year, region).map(day => (
+                        <div key={day.label} className="mt-1 text-xs opacity-75">
+                          {day.label}: {day.date.toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" })}
+                        </div>
+                      ))}
+                      {holiday.id === "easter-monday" && <div className="mt-1 text-xs opacity-75">Not a bank holiday in Scotland</div>}
                     </button>
                   ))}
                 </div>

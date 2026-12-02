@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/select";
 import { usePostcardStudio } from "@/hooks/usePostcardStudio";
 import {
+  getHolidayDaysOff,
   getHolidayDateForYear,
   getNextHoliday,
   getPreviousHoliday,
@@ -53,6 +54,7 @@ export default function Home() {
               </div>
               <div className="catalog-meta">
                 <span>
+                  {composition.holiday.id === "summer-bank-holiday" && "England, Wales & Northern Ireland: "}
                   {getHolidayDateForYear(
                     composition.holiday,
                     new Date().getFullYear()
@@ -61,6 +63,11 @@ export default function Home() {
                     day: "numeric",
                   })}
                 </span>
+                {composition.holiday.id === "summer-bank-holiday" && (
+                  <span>
+                    Scotland: {getHolidayDaysOff(composition.holiday, new Date().getFullYear(), "UK")[0].date.toLocaleDateString("en-US", { month: "long", day: "numeric" })}
+                  </span>
+                )}
                 <span>{composition.holiday.regions.join(" / ")}</span>
               </div>
             </div>

@@ -114,6 +114,47 @@ export function getHolidayDateForYear(holiday: Holiday, year: number): Date {
   }
 }
 
+export interface HolidayDayOff {
+  label: string;
+  date: Date;
+}
+
+// These are limited to the recurring rules below, not a complete holiday calendar.
+export function getHolidayDaysOff(holiday: Holiday, year: number, region: AppRegion): HolidayDayOff[] {
+  const date = getHolidayDateForYear(holiday, year);
+  const days: HolidayDayOff[] = [];
+  const usFederal = ["new-year", "mlk-day", "presidents-day", "memorial-day", "juneteenth", "independence-day", "labor-day", "veterans-day", "thanksgiving", "christmas"];
+  if ((region === "all" || region === "US") && usFederal.includes(holiday.id)) {
+    const offset = date.getDay() === 6 ? -1 : date.getDay() === 0 ? 1 : 0;
+    days.push({ label: "US federal (most Mon-Fri workers)", date: new Date(year, date.getMonth(), date.getDate() + offset) });
+  }
+
+  if (region === "all" || region === "UK") {
+    if (holiday.id === "new-year") {
+      const offset = date.getDay() === 6 ? 2 : date.getDay() === 0 ? 1 : 0;
+      days.push({ label: "England, Wales and Northern Ireland (usual rule)", date: new Date(year, 0, 1 + offset) });
+      days.push({ label: "Scotland (usual rule)", date: new Date(year, 0, 1 + (date.getDay() === 0 ? 2 : offset)) });
+    }
+    const ukGeneral = ["good-friday", "early-may-bank-holiday", "spring-bank-holiday", "christmas", "boxing-day"];
+    if (ukGeneral.includes(holiday.id)) {
+      let offset = 0;
+      if (holiday.id === "christmas") offset = date.getDay() === 6 ? 2 : date.getDay() === 0 ? 2 : 0;
+      if (holiday.id === "boxing-day") offset = date.getDay() === 6 || date.getDay() === 0 ? 2 : 0;
+      days.push({ label: "UK bank holiday (usual rule)", date: new Date(year, date.getMonth(), date.getDate() + offset) });
+    }
+    if (holiday.id === "easter-monday") days.push({ label: "England, Wales and Northern Ireland", date });
+    if (holiday.id === "st-patricks") {
+      const offset = date.getDay() === 6 ? 2 : date.getDay() === 0 ? 1 : 0;
+      days.push({ label: "Northern Ireland bank holiday (usual rule)", date: new Date(year, date.getMonth(), date.getDate() + offset) });
+    }
+    if (holiday.id === "summer-bank-holiday") {
+      days.push({ label: "Scotland (usual rule)", date: getNthWeekdayOfMonth(year, 7, 1, 1) });
+      days.push({ label: "England, Wales and Northern Ireland (usual rule)", date });
+    }
+  }
+  return days;
+}
+
 function isObservedIn(holiday: Holiday, region: CountryRegion): boolean {
   return (holiday.regions as readonly CountryRegion[]).includes(region);
 }

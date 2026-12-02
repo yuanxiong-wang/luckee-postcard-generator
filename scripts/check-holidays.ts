@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import {
   getHolidayById,
   getHolidayDateString,
+  getHolidayDaysOff,
   getHolidaysByRegion,
   holidays,
   type DateRule,
@@ -97,6 +98,24 @@ assert.equal(dateFor("labor-day", 2025), "09-01");
 assert.equal(dateFor("labour-day", 2025), "09-01");
 assert.equal(dateFor("canadian-thanksgiving", 2025), "10-13");
 assert.equal(dateFor("thanksgiving", 2025), "11-27");
+
+function dayOffDates(id: HolidayId, year: number, region: "US" | "UK" | "CA") {
+  const holiday = getHolidayById(id);
+  assert(holiday);
+  return getHolidayDaysOff(holiday, year, region).map(({ date }) =>
+    `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
+  );
+}
+assert.deepEqual(dayOffDates("new-year", 2022, "US"), ["2021-12-31"]);
+assert.deepEqual(dayOffDates("independence-day", 2027, "US"), ["2027-07-05"]);
+assert.deepEqual(dayOffDates("christmas", 2027, "UK"), ["2027-12-27"]);
+assert.deepEqual(dayOffDates("boxing-day", 2027, "UK"), ["2027-12-28"]);
+assert.deepEqual(dayOffDates("christmas", 2022, "UK"), ["2022-12-27"]);
+assert.deepEqual(dayOffDates("boxing-day", 2022, "UK"), ["2022-12-26"]);
+assert.deepEqual(dayOffDates("new-year", 2023, "UK"), ["2023-01-02", "2023-01-03"]);
+assert.deepEqual(dayOffDates("summer-bank-holiday", 2027, "UK"), ["2027-08-02", "2027-08-30"]);
+assert.deepEqual(dayOffDates("christmas", 2027, "CA"), []);
+assert.deepEqual(dayOffDates("valentines", 2027, "US"), []);
 
 const kinds = new Set(holidays.map(holiday => holiday.date.kind));
 const expectedKinds: DateRule["kind"][] = [

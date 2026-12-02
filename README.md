@@ -6,7 +6,7 @@ A browser-based editor for creating seasonal greetings for clients, partners, an
 
 - Browse US, UK, and Canadian holidays, or view all regions together.
 - Select holiday artwork, background treatments, and typefaces.
-- Choose the classic layout or a photo-and-message layout with separate headline and short-message fields. Thanksgiving starts with a partnership thank-you and a dedicated seasonal image; other holidays use their existing artwork.
+- Choose the classic layout or a photo-and-message layout with separate headline and short-message fields. Thanksgiving and Christmas start with partnership-focused messages and dedicated seasonal photos; other holidays use their existing artwork.
 - Refresh or edit the greeting, save favorites, and browse the holiday calendar.
 - Download a postcard as PNG or PDF, copy a PNG, or share a link to the composition.
 

@@ -54,7 +54,9 @@ export const Postcard = forwardRef<HTMLDivElement, PostcardProps>(
     if (layout === "photo-message") {
       const image = holiday.id.includes("thanksgiving")
         ? "/holiday-photos/thanksgiving.webp"
-        : holiday.artwork;
+        : holiday.id === "christmas"
+          ? "/holiday-photos/christmas.webp"
+          : holiday.artwork;
       return (
         <div
           ref={ref}

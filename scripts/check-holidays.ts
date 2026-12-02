@@ -214,3 +214,21 @@ assert.equal(
   parseCompositionSearch("?message=" + "x".repeat(300)).shortMessage?.length,
   220
 );
+
+const christmasPhoto = compositionFromQuery(
+  parseCompositionSearch("?h=christmas&l=photo-message"),
+  "US"
+);
+assert.equal(christmasPhoto.headline, "Warm Wishes This Christmas");
+assert.equal(
+  christmasPhoto.shortMessage,
+  "Thank you for your trust and partnership this year. Wishing you and yours a joyful Christmas and a bright year ahead."
+);
+assert(existsSync("client/public/holiday-photos/christmas.webp"));
+assert.deepEqual(
+  compositionFromQuery(
+    parseCompositionSearch(serializeComposition(christmasPhoto)),
+    "US"
+  ),
+  christmasPhoto
+);

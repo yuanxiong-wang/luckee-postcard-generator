@@ -5,6 +5,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { useRadioGroup } from "@/hooks/useRadioGroup";
 import {
   getPostcardBackgroundPresentation,
   postcardBackgroundOptions,
@@ -29,6 +30,14 @@ interface PostcardStyleControlsProps {
   onReset: () => void;
 }
 
+const LAYOUT_OPTIONS = ["classic", "photo-message"] as const;
+const LAYOUT_LABELS: Record<PostcardLayout, string> = {
+  classic: "Classic",
+  "photo-message": "Photo & message",
+};
+const BACKGROUND_IDS = postcardBackgroundOptions.map(option => option.id);
+const FONT_IDS = postcardFontOptions.map(option => option.id);
+
 export function PostcardStyleControls({
   holiday,
   layout,
@@ -40,6 +49,13 @@ export function PostcardStyleControls({
   onReset,
 }: PostcardStyleControlsProps) {
   const artworkUrl = holiday.artwork;
+  const layoutGroup = useRadioGroup(layout, LAYOUT_OPTIONS, onLayoutChange);
+  const backgroundGroup = useRadioGroup(
+    background,
+    BACKGROUND_IDS,
+    onBackgroundChange
+  );
+  const fontGroup = useRadioGroup(font, FONT_IDS, onFontChange);
 
   return (
     <div className="studio-panel p-5">
@@ -73,21 +89,14 @@ export function PostcardStyleControls({
           role="radiogroup"
           aria-label="Postcard layout"
         >
-          {(
-            [
-              ["classic", "Classic"],
-              ["photo-message", "Photo & message"],
-            ] as const
-          ).map(([id, label]) => (
+          {LAYOUT_OPTIONS.map((id, index) => (
             <button
               key={id}
               type="button"
-              role="radio"
-              aria-checked={layout === id}
-              onClick={() => onLayoutChange(id)}
-              className={`rounded-md border px-2 py-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#b58b43] ${layout === id ? "border-[#1d4f4a] bg-[#e7eee9] text-[#142f34]" : "border-[rgba(20,47,52,0.12)] bg-white/60 text-[#526569]"}`}
+              {...layoutGroup.getRadioProps(id, index)}
+              className={`studio-focus rounded-md border px-2 py-3 text-sm ${layout === id ? "border-[#1d4f4a] bg-[#e7eee9] text-[#142f34]" : "border-[rgba(20,47,52,0.12)] bg-white/60 text-[#526569]"}`}
             >
-              {label}
+              {LAYOUT_LABELS[id]}
             </button>
           ))}
         </div>
@@ -103,24 +112,23 @@ export function PostcardStyleControls({
             role="radiogroup"
             aria-label="Postcard background"
           >
-            {postcardBackgroundOptions.map(option => {
+            {postcardBackgroundOptions.map((option, index) => {
               const presentation = getPostcardBackgroundPresentation(
                 option.id,
                 holiday,
                 artworkUrl
               );
               const isSelected = background === option.id;
+              const radioProps = backgroundGroup.getRadioProps(option.id, index);
 
               return (
                 <Tooltip key={option.id}>
                   <TooltipTrigger asChild>
                     <button
                       type="button"
-                      role="radio"
-                      aria-checked={isSelected}
+                      {...radioProps}
                       aria-label={option.label}
-                      onClick={() => onBackgroundChange(option.id)}
-                      className={`relative aspect-square w-full overflow-hidden rounded-md border-2 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#b58b43] ${
+                      className={`studio-focus relative aspect-square w-full overflow-hidden rounded-md border-2 transition-all ${
                         isSelected
                           ? "border-[#1d4f4a] shadow-[0_0_0_2px_rgba(29,79,74,0.14)]"
                           : "border-white/80 hover:border-[#8ca39d]"
@@ -158,17 +166,15 @@ export function PostcardStyleControls({
           role="radiogroup"
           aria-label="Postcard typeface"
         >
-          {postcardFontOptions.map(option => {
+          {postcardFontOptions.map((option, index) => {
             const isSelected = font === option.id;
 
             return (
               <button
                 key={option.id}
                 type="button"
-                role="radio"
-                aria-checked={isSelected}
-                onClick={() => onFontChange(option.id)}
-                className={`h-12 min-w-0 rounded-md border px-2 text-center text-sm transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#b58b43] ${
+                {...fontGroup.getRadioProps(option.id, index)}
+                className={`studio-focus h-12 min-w-0 rounded-md border px-2 text-center text-sm transition-all ${
                   isSelected
                     ? "border-[#1d4f4a] bg-[#e7eee9] text-[#142f34]"
                     : "border-[rgba(20,47,52,0.12)] bg-white/60 text-[#526569] hover:border-[#8ca39d]"

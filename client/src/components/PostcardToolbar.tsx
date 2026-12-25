@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { useActionPhase } from "@/hooks/useActionPhase";
 import {
   copyCompositionLink,
   copyPostcardAsPNG,
 } from "@/lib/postcard-export";
-import { Copy, Download, Edit2, Link2, Loader2 } from "lucide-react";
+import { Check, Copy, Download, Edit2, Link2, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
 interface PostcardToolbarProps {
@@ -18,35 +19,39 @@ export function PostcardToolbar({
   onEditMessage,
   getExportElement,
 }: PostcardToolbarProps) {
-  const [copying, setCopying] = useState<"image" | "link" | null>(null);
+  const imageCopy = useActionPhase();
+  const linkCopy = useActionPhase();
+  const [announcement, setAnnouncement] = useState("");
 
   const copyImage = async () => {
-    setCopying("image");
+    if (imageCopy.phase === "working") return;
+    imageCopy.start();
     try {
       const element = getExportElement();
       if (!element) throw new Error("Postcard is not ready to copy");
       await copyPostcardAsPNG(element);
-      toast.success("Postcard image copied");
+      imageCopy.finish("done");
+      setAnnouncement("Postcard image copied");
     } catch (error) {
+      imageCopy.finish("error");
       toast.error(
         error instanceof Error
           ? error.message
           : "Could not copy the postcard image"
       );
-    } finally {
-      setCopying(null);
     }
   };
 
   const copyLink = async () => {
-    setCopying("link");
+    if (linkCopy.phase === "working") return;
+    linkCopy.start();
     try {
       await copyCompositionLink();
-      toast.success("Shareable postcard link copied");
+      linkCopy.finish("done");
+      setAnnouncement("Shareable postcard link copied");
     } catch {
+      linkCopy.finish("error");
       toast.error("Could not copy the link");
-    } finally {
-      setCopying(null);
     }
   };
 
@@ -75,33 +80,54 @@ export function PostcardToolbar({
         <div className="flex gap-2">
           <Button
             onClick={copyImage}
-            disabled={Boolean(copying)}
+            disabled={imageCopy.phase === "working"}
+            aria-busy={imageCopy.phase === "working"}
             size="sm"
             className="flex-1 text-xs"
             variant="outline"
           >
-            {copying === "image" ? (
+            {imageCopy.phase === "working" ? (
               <Loader2 className="mr-1 h-4 w-4 animate-spin" />
+            ) : imageCopy.phase === "done" ? (
+              <Check className="mr-1 h-4 w-4" />
             ) : (
               <Copy className="mr-1 h-4 w-4" />
             )}
-            Copy PNG
+            {imageCopy.phase === "working"
+              ? "Copying"
+              : imageCopy.phase === "done"
+                ? "Copied"
+                : imageCopy.phase === "error"
+                  ? "Try again"
+                  : "Copy PNG"}
           </Button>
           <Button
             onClick={copyLink}
-            disabled={Boolean(copying)}
+            disabled={linkCopy.phase === "working"}
+            aria-busy={linkCopy.phase === "working"}
             size="sm"
             className="flex-1 text-xs"
             variant="outline"
           >
-            {copying === "link" ? (
+            {linkCopy.phase === "working" ? (
               <Loader2 className="mr-1 h-4 w-4 animate-spin" />
+            ) : linkCopy.phase === "done" ? (
+              <Check className="mr-1 h-4 w-4" />
             ) : (
               <Link2 className="mr-1 h-4 w-4" />
             )}
-            Copy link
+            {linkCopy.phase === "working"
+              ? "Copying"
+              : linkCopy.phase === "done"
+                ? "Copied"
+                : linkCopy.phase === "error"
+                  ? "Try again"
+                  : "Copy link"}
           </Button>
         </div>
+        <p className="sr-only" aria-live="polite">
+          {announcement}
+        </p>
       </div>
     </div>
   );

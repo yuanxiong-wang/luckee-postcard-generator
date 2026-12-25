@@ -17,10 +17,8 @@ export function SaveFavoriteButton({
     try {
       if (isFavorite) {
         onRemove();
-        toast.success("Removed from favorites");
       } else {
         onSave();
-        toast.success("Added to favorites!");
       }
     } catch (error) {
       toast.error("Failed to update favorites");
@@ -37,6 +35,7 @@ export function SaveFavoriteButton({
       size="sm"
       className="w-full"
       variant={isFavorite ? "default" : "outline"}
+      aria-pressed={isFavorite}
       style={isFavorite ? { backgroundColor: "#b58b43", color: "#142f34" } : {}}
     >
       <Heart className={`mr-2 h-4 w-4 ${isFavorite ? "fill-current" : ""}`} />

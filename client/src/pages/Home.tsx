@@ -1,5 +1,5 @@
-import { useRef } from "react";
-import { CalendarDays, Heart, RefreshCw } from "lucide-react";
+import { useRef, useState } from "react";
+import { CalendarDays, Check, Heart, RefreshCw } from "lucide-react";
 import { DownloadDialog } from "@/components/DownloadDialog";
 import { FavoritesPanel } from "@/components/FavoritesPanel";
 import { HolidayCalendar } from "@/components/HolidayCalendar";
@@ -24,11 +24,19 @@ import {
   getNextHoliday,
   getPreviousHoliday,
 } from "@/lib/holidays";
+import { useActionPhase } from "@/hooks/useActionPhase";
 
 export default function Home() {
   const postcardRef = useRef<HTMLDivElement>(null);
   const studio = usePostcardStudio();
   const { composition, panel } = studio;
+  const refresh = useActionPhase();
+  const [announcement, setAnnouncement] = useState("");
+
+  const announce = (message: string) => {
+    setAnnouncement("");
+    window.setTimeout(() => setAnnouncement(message), 0);
+  };
 
   return (
     <div className="studio-shell py-8 md:py-14">
@@ -50,7 +58,7 @@ export default function Home() {
             <div className="catalog-heading">
               <div>
                 <p className="studio-kicker mb-2">From the collection</p>
-                <h2>{composition.holiday.name}</h2>
+                <h2 aria-live="polite">{composition.holiday.name}</h2>
               </div>
               <div className="catalog-meta">
                 <span>
@@ -137,13 +145,24 @@ export default function Home() {
             />
 
             <Button
-              onClick={studio.refreshGreeting}
+              onClick={() => {
+                studio.refreshGreeting();
+                refresh.finish("done");
+                announce("Postcard greeting updated");
+              }}
               className="w-full py-6 text-base font-bold transition-all duration-200 hover:shadow-lg active:scale-95"
               style={{ backgroundColor: "#783e49", color: "#ffffff" }}
             >
-              <RefreshCw className="mr-2 h-5 w-5" />
-              Refresh postcard
+              {refresh.phase === "done" ? (
+                <Check className="mr-2 h-5 w-5" />
+              ) : (
+                <RefreshCw className="mr-2 h-5 w-5" />
+              )}
+              {refresh.phase === "done" ? "Updated" : "Refresh postcard"}
             </Button>
+            <p className="sr-only" aria-live="polite">
+              {announcement}
+            </p>
 
             <SaveFavoriteButton
               isFavorite={Boolean(studio.activeFavorite)}
@@ -165,6 +184,8 @@ export default function Home() {
               onClick={() => studio.togglePanel("calendar")}
               variant={panel === "calendar" ? "default" : "outline"}
               className="w-full"
+              aria-expanded={panel === "calendar"}
+              aria-controls="holiday-calendar"
             >
               <CalendarDays className="mr-2 h-4 w-4" />
               Calendar
@@ -178,6 +199,8 @@ export default function Home() {
               onClick={() => studio.togglePanel("favorites")}
               variant="outline"
               className="mb-6 w-full"
+              aria-expanded={panel === "favorites"}
+              aria-controls="favorites-panel"
             >
               <Heart className="mr-2 h-4 w-4 fill-orange-500 text-orange-500" />
               {panel === "favorites"
@@ -185,24 +208,33 @@ export default function Home() {
                 : `View Favorites (${studio.favorites.length})`}
             </Button>
             {panel === "favorites" && (
-              <FavoritesPanel
-                favorites={studio.favorites}
-                onSelectFavorite={studio.loadFavorite}
-                onRemoveFavorite={studio.removeFavorite}
-                onClose={studio.closePanel}
-              />
+              <div id="favorites-panel">
+                <FavoritesPanel
+                  favorites={studio.favorites}
+                  onSelectFavorite={favorite => {
+                    studio.loadFavorite(favorite);
+                    announce("Favorite postcard loaded");
+                  }}
+                  onRemoveFavorite={favoriteId => {
+                    studio.removeFavorite(favoriteId);
+                    announce("Removed from favorites");
+                  }}
+                  onClose={studio.closePanel}
+                />
+              </div>
             )}
           </div>
         )}
 
         {panel === "calendar" && (
-          <div className="mt-12">
+          <div className="mt-12" id="holiday-calendar">
             <HolidayCalendar
               year={composition.year}
               onYearChange={studio.setYear}
               onHolidaySelect={holiday => {
                 studio.selectHoliday(holiday, composition.year);
                 studio.closePanel();
+                announce(`${holiday.name} selected`);
               }}
               currentHolidayId={composition.holiday.id}
               region={composition.region}

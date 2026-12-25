@@ -27,6 +27,7 @@ Open the local URL printed by Vite. No application API keys are required.
 pnpm check            # TypeScript
 pnpm check:holidays   # Holiday data and calendar checks
 pnpm check:clipboard  # PNG conversion and clipboard activation checks
+pnpm check:radio      # Arrow-key movement for postcard style choices
 ```
 
 ## Project Layout

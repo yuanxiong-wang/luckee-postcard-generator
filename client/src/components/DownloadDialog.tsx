@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -13,7 +13,7 @@ import {
   downloadPostcardAsPNG,
 } from "@/lib/postcard-export";
 import type { Holiday } from "@/lib/holidays";
-import { Download, Loader2 } from "lucide-react";
+import { Check, Download, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
 interface DownloadDialogProps {
@@ -23,16 +23,30 @@ interface DownloadDialogProps {
   onClose: () => void;
 }
 
+type ExportPhase = "idle" | "working" | "done" | "error";
+
 export function DownloadDialog({
   open,
   holiday,
   getExportElement,
   onClose,
 }: DownloadDialogProps) {
-  const [exportFormat, setExportFormat] = useState<"png" | "pdf" | null>(null);
+  const [phases, setPhases] = useState<Record<"png" | "pdf", ExportPhase>>({
+    png: "idle",
+    pdf: "idle",
+  });
+  const [announcement, setAnnouncement] = useState("");
+
+  useEffect(() => {
+    if (open) {
+      setPhases({ png: "idle", pdf: "idle" });
+      setAnnouncement("");
+    }
+  }, [open]);
 
   const download = async (format: "png" | "pdf") => {
-    setExportFormat(format);
+    if (phases.png === "working" || phases.pdf === "working") return;
+    setPhases(current => ({ ...current, [format]: "working" }));
     try {
       const exportElement = getExportElement();
       if (!exportElement) throw new Error("Postcard is not ready to export");
@@ -42,25 +56,25 @@ export function DownloadDialog({
           exportElement,
           `luckee-${holiday.id}-postcard.png`
         );
-        toast.success("Postcard downloaded as PNG!");
       } else {
         await downloadPostcardAsPDF(
           exportElement,
           `luckee-${holiday.id}-postcard.pdf`
         );
-        toast.success("Postcard downloaded as PDF!");
       }
-      onClose();
+      setPhases(current => ({ ...current, [format]: "done" }));
+      setAnnouncement(`Postcard downloaded as ${format.toUpperCase()}`);
     } catch (error) {
+      setPhases(current => ({ ...current, [format]: "error" }));
       toast.error(`Failed to download ${format.toUpperCase()}. Please try again.`);
       console.error(
         `${format.toUpperCase()} export error:`,
         error instanceof Error ? error.message : String(error)
       );
-    } finally {
-      setExportFormat(null);
     }
   };
+
+  const downloaded = phases.png === "done" || phases.pdf === "done";
 
   return (
     <Dialog
@@ -82,37 +96,58 @@ export function DownloadDialog({
 
         <DialogFooter className="sm:justify-stretch">
           <Button type="button" onClick={onClose} variant="outline" className="flex-1">
-            Cancel
+            {downloaded ? "Close" : "Cancel"}
           </Button>
           <Button
             type="button"
             onClick={() => download("png")}
-            disabled={Boolean(exportFormat)}
+            disabled={phases.png === "working" || phases.pdf === "working"}
+            aria-busy={phases.png === "working"}
             className="flex-1"
             style={{ backgroundColor: holiday.colors.accent, color: "#f5f1e8" }}
           >
-            {exportFormat === "png" ? (
+            {phases.png === "working" ? (
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            ) : phases.png === "done" ? (
+              <Check className="mr-2 h-4 w-4" />
             ) : (
               <Download className="mr-2 h-4 w-4" />
             )}
-            PNG
+            {phases.png === "working"
+              ? "Preparing"
+              : phases.png === "done"
+                ? "Downloaded"
+                : phases.png === "error"
+                  ? "Try again"
+                  : "PNG"}
           </Button>
           <Button
             type="button"
             onClick={() => download("pdf")}
-            disabled={Boolean(exportFormat)}
+            disabled={phases.png === "working" || phases.pdf === "working"}
+            aria-busy={phases.pdf === "working"}
             className="flex-1"
             style={{ backgroundColor: holiday.colors.accent, color: "#f5f1e8" }}
           >
-            {exportFormat === "pdf" ? (
+            {phases.pdf === "working" ? (
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            ) : phases.pdf === "done" ? (
+              <Check className="mr-2 h-4 w-4" />
             ) : (
               <Download className="mr-2 h-4 w-4" />
             )}
-            PDF
+            {phases.pdf === "working"
+              ? "Preparing"
+              : phases.pdf === "done"
+                ? "Downloaded"
+                : phases.pdf === "error"
+                  ? "Try again"
+                  : "PDF"}
           </Button>
         </DialogFooter>
+        <p className="sr-only" aria-live="polite">
+          {announcement}
+        </p>
       </DialogContent>
     </Dialog>
   );

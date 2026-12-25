@@ -137,6 +137,11 @@
     background: #c0d2c8;
     color: #142f34;
   }
+
+  .studio-focus:focus-visible {
+    outline: 2px solid #b58b43;
+    outline-offset: 2px;
+  }
 }
 
 @layer components {

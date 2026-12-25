@@ -23,7 +23,6 @@ export function FavoritesPanel({
   const handleRemoveFavorite = (favoriteId: string) => {
     try {
       onRemoveFavorite(favoriteId);
-      toast.success("Removed from favorites");
     } catch (error) {
       toast.error("Failed to remove favorite");
       console.error(
@@ -35,9 +34,6 @@ export function FavoritesPanel({
 
   const handleSelectFavorite = (favorite: FavoritePostcard) => {
     onSelectFavorite(favorite);
-    toast.success(
-      `Loaded: ${(favorite.layout === "photo-message" ? favorite.headline : favorite.greeting).substring(0, 30)}`
-    );
   };
 
   if (favorites.length === 0) {
@@ -63,9 +59,10 @@ export function FavoritesPanel({
         </h3>
         {onClose && (
           <button
+            type="button"
             onClick={onClose}
             aria-label="Close favorites"
-            className="text-slate-500 transition-colors hover:text-slate-700"
+            className="studio-focus text-slate-500 transition-colors hover:text-slate-700"
           >
             <X className="h-5 w-5" />
           </button>
@@ -91,12 +88,15 @@ export function FavoritesPanel({
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0 flex-1">
                   <button
+                    type="button"
+                    aria-expanded={expandedId === favorite.id}
+                    aria-controls={`favorite-details-${favorite.id}`}
                     onClick={() =>
                       setExpandedId(
                         expandedId === favorite.id ? null : favorite.id
                       )
                     }
-                    className="w-full text-left"
+                    className="studio-focus w-full text-left"
                   >
                     <p className="truncate text-sm font-semibold text-slate-700 transition-colors hover:text-orange-600">
                       {title}
@@ -108,7 +108,7 @@ export function FavoritesPanel({
                   </button>
 
                   {expandedId === favorite.id && (
-                    <div className="mt-3 space-y-2 border-t border-slate-200 pt-3">
+                    <div id={`favorite-details-${favorite.id}`} className="mt-3 space-y-2 border-t border-slate-200 pt-3">
                       <div className="flex gap-2 pt-2">
                         <Button
                           onClick={() => handleSelectFavorite(favorite)}
@@ -137,17 +137,19 @@ export function FavoritesPanel({
 
                 <div className="flex gap-1">
                   <button
+                    type="button"
                     onClick={() => handleSelectFavorite(favorite)}
                     aria-label={`Load ${title}`}
-                    className="rounded p-2 text-slate-500 transition-colors hover:bg-orange-50 hover:text-orange-600"
+                    className="studio-focus rounded p-2 text-slate-500 transition-colors hover:bg-orange-50 hover:text-orange-600"
                     title="Load this postcard"
                   >
                     <FolderOpen className="h-4 w-4" />
                   </button>
                   <button
+                    type="button"
                     onClick={() => handleRemoveFavorite(favorite.id)}
                     aria-label={`Remove ${title} from favorites`}
-                    className="rounded p-2 text-slate-500 transition-colors hover:bg-red-50 hover:text-red-600"
+                    className="studio-focus rounded p-2 text-slate-500 transition-colors hover:bg-red-50 hover:text-red-600"
                     title="Remove from favorites"
                   >
                     <X className="h-4 w-4" />

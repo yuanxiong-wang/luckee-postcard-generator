@@ -1,10 +1,13 @@
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import {
+  getCurrentOrNextHolidayOccurrence,
   getHolidayById,
   getHolidayDateString,
   getHolidayDaysOff,
   getHolidaysByRegion,
+  getNextHoliday,
+  getPreviousHoliday,
   holidays,
   type DateRule,
   type HolidayId,
@@ -24,6 +27,7 @@ function dateFor(holidayId: HolidayId, year: number) {
 
 const expected2026: Record<HolidayId, string> = {
   "new-year": "01-01",
+  "second-january": "01-02",
   "mlk-day": "01-19",
   valentines: "02-14",
   "family-day": "02-16",
@@ -40,17 +44,20 @@ const expected2026: Record<HolidayId, string> = {
   "summer-solstice": "06-21",
   "canada-day": "07-01",
   "independence-day": "07-04",
+  "battle-of-the-boyne": "07-12",
   "summer-bank-holiday": "08-31",
   "labor-day": "09-07",
   "labour-day": "09-07",
   "truth-and-reconciliation-day": "09-30",
   "canadian-thanksgiving": "10-12",
+  "columbus-day": "10-12",
   halloween: "10-31",
   "guy-fawkes": "11-05",
   "remembrance-sunday": "11-08",
   "veterans-day": "11-11",
   "remembrance-day": "11-11",
   thanksgiving: "11-26",
+  "st-andrews": "11-30",
   christmas: "12-25",
   "boxing-day": "12-26",
 };
@@ -112,10 +119,22 @@ assert.deepEqual(dayOffDates("christmas", 2027, "UK"), ["2027-12-27"]);
 assert.deepEqual(dayOffDates("boxing-day", 2027, "UK"), ["2027-12-28"]);
 assert.deepEqual(dayOffDates("christmas", 2022, "UK"), ["2022-12-27"]);
 assert.deepEqual(dayOffDates("boxing-day", 2022, "UK"), ["2022-12-26"]);
-assert.deepEqual(dayOffDates("new-year", 2023, "UK"), ["2023-01-02", "2023-01-03"]);
+assert.deepEqual(dayOffDates("new-year", 2023, "UK"), ["2023-01-02", "2023-01-02"]);
+assert.deepEqual(dayOffDates("second-january", 2023, "UK"), ["2023-01-03"]);
+assert.deepEqual(dayOffDates("new-year", 2022, "UK"), ["2022-01-03", "2022-01-03"]);
+assert.deepEqual(dayOffDates("second-january", 2022, "UK"), ["2022-01-04"]);
+assert.deepEqual(dayOffDates("second-january", 2027, "UK"), ["2027-01-04"]);
+assert.deepEqual(dayOffDates("new-year", 2028, "UK"), ["2028-01-03", "2028-01-03"]);
+assert.deepEqual(dayOffDates("second-january", 2028, "UK"), ["2028-01-04"]);
+assert.deepEqual(dayOffDates("boxing-day", 2026, "UK"), ["2026-12-28"]);
 assert.deepEqual(dayOffDates("summer-bank-holiday", 2027, "UK"), ["2027-08-02", "2027-08-30"]);
 assert.deepEqual(dayOffDates("christmas", 2027, "CA"), []);
 assert.deepEqual(dayOffDates("valentines", 2027, "US"), []);
+assert.deepEqual(dayOffDates("columbus-day", 2026, "US"), ["2026-10-12"]);
+assert.deepEqual(dayOffDates("st-andrews", 2024, "UK"), ["2024-12-02"]);
+assert.deepEqual(dayOffDates("st-andrews", 2025, "UK"), ["2025-12-01"]);
+assert.deepEqual(dayOffDates("battle-of-the-boyne", 2025, "UK"), ["2025-07-14"]);
+assert.deepEqual(dayOffDates("battle-of-the-boyne", 2026, "UK"), ["2026-07-13"]);
 
 const kinds = new Set(holidays.map(holiday => holiday.date.kind));
 const expectedKinds: DateRule["kind"][] = [
@@ -139,6 +158,26 @@ assert.equal(
 assert.equal(
   getHolidaysByRegion("UK").some(holiday => holiday.id === "boxing-day"),
   true
+);
+assert.equal(
+  getHolidaysByRegion("UK").some(holiday => holiday.id === "second-january"),
+  true
+);
+assert.equal(
+  getHolidaysByRegion("UK").some(holiday => holiday.id === "st-andrews"),
+  true
+);
+assert.equal(
+  getHolidaysByRegion("UK").some(holiday => holiday.id === "battle-of-the-boyne"),
+  true
+);
+assert.equal(
+  getHolidaysByRegion("US").some(holiday => holiday.id === "columbus-day"),
+  true
+);
+assert.equal(
+  getHolidaysByRegion("US").some(holiday => holiday.id === "second-january"),
+  false
 );
 assert.equal(
   getHolidaysByRegion("UK").some(
@@ -167,6 +206,8 @@ assert.equal(detectRegion("en-US", "UTC"), "US");
 assert.equal(detectRegion("fr-FR", "Europe/London"), "UK");
 assert.equal(detectRegion("fr-FR", "America/Toronto"), "CA");
 assert.equal(detectRegion("fr-FR", "America/New_York"), "US");
+assert.equal(detectRegion("pt-BR", "America/Sao_Paulo"), "all");
+assert.equal(detectRegion("es-MX", "America/Mexico_City"), "all");
 assert.equal(detectRegion("fr-FR", "Europe/Paris"), "all");
 
 const holiday = getHolidayById("christmas");
@@ -177,6 +218,7 @@ const encoded = serializeComposition({
   shortMessage: "Warm wishes from Luckee.",
   region: "UK",
   holiday,
+  year: 2026,
   greeting: "Season's Brightest Wishes",
   backgroundStyle: "linen",
   fontStyle: "handwritten",
@@ -184,6 +226,7 @@ const encoded = serializeComposition({
 const parsed = parseCompositionSearch(encoded);
 assert.equal(parsed.region, "UK");
 assert.equal(parsed.holidayId, "christmas");
+assert.equal(parsed.year, 2026);
 assert.equal(parsed.greeting, "Season's Brightest Wishes");
 assert.equal(parsed.backgroundStyle, "linen");
 assert.equal(parsed.fontStyle, "handwritten");
@@ -191,6 +234,7 @@ assert.equal(parsed.fontStyle, "handwritten");
 const restored = compositionFromQuery(parsed, "all");
 assert.equal(restored.holiday.id, "christmas");
 assert.equal(restored.region, "UK");
+assert.equal(restored.year, 2026);
 assert.equal(restored.greeting, "Season's Brightest Wishes");
 
 console.log(`Checked ${holidays.length} holidays across every DateRule.`);
@@ -250,4 +294,58 @@ assert.deepEqual(
     "US"
   ),
   christmasPhoto
+);
+
+const RealDate = Date;
+function withDay(year: number, monthIndex: number, day: number, run: () => void) {
+  class FakeDate extends RealDate {
+    constructor(...args: ConstructorParameters<typeof Date>) {
+      if (args.length === 0) super(year, monthIndex, day, 12, 0, 0);
+      else super(...args);
+    }
+    static now() {
+      return new FakeDate().getTime();
+    }
+  }
+  globalThis.Date = FakeDate as DateConstructor;
+  try {
+    run();
+  } finally {
+    globalThis.Date = RealDate;
+  }
+}
+
+withDay(2026, 11, 26, () => {
+  assert.deepEqual(getCurrentOrNextHolidayOccurrence("US"), {
+    holiday: getHolidayById("new-year"),
+    year: 2027,
+  });
+  assert.equal(getCurrentOrNextHolidayOccurrence("UK").holiday.id, "boxing-day");
+  assert.equal(getCurrentOrNextHolidayOccurrence("UK").year, 2026);
+});
+withDay(2026, 11, 27, () => {
+  for (const region of ["US", "UK", "CA", "all"] as const) {
+    const occurrence = getCurrentOrNextHolidayOccurrence(region);
+    assert.equal(occurrence.holiday.id, "new-year");
+    assert.equal(occurrence.year, 2027);
+  }
+});
+
+const boxingDay = getHolidayById("boxing-day");
+assert(boxingDay);
+assert.deepEqual(getNextHoliday(boxingDay, "US", 2026), {
+  holiday: getHolidayById("new-year"),
+  year: 2027,
+});
+assert.equal(getPreviousHoliday(boxingDay, "US", 2026).holiday.id, "christmas");
+assert.equal(getPreviousHoliday(boxingDay, "US", 2026).year, 2026);
+const lastUsHoliday = getHolidaysByRegion("US", 2026).at(-1);
+assert(lastUsHoliday);
+assert.deepEqual(getNextHoliday(lastUsHoliday, "US", 2026), {
+  holiday: getHolidayById("new-year"),
+  year: 2027,
+});
+assert.equal(
+  parseCompositionSearch("?g=" + "x".repeat(150)).greeting?.length,
+  100
 );

@@ -1,16 +1,48 @@
 import { holidays } from "./holidays.data.ts";
 import type { AppRegion, CountryRegion, Holiday } from "./holidays.data.ts";
 
-export function getCurrentOrNextHoliday(region: AppRegion = "all"): Holiday {
-  const today = startOfDay(new Date());
-  const year = today.getFullYear();
-  const holidaysForRegion = getHolidaysByRegion(region, year);
+export interface HolidayOccurrence {
+  holiday: Holiday;
+  year: number;
+}
 
-  return (
-    holidaysForRegion.find(
-      holiday => getHolidayDateForYear(holiday, year) >= today
-    ) ?? holidaysForRegion[0]
+export function getCurrentOrNextHolidayOccurrence(
+  region: AppRegion = "all",
+  today = new Date()
+): HolidayOccurrence {
+  const day = startOfDay(today);
+  const year = day.getFullYear();
+  const holidaysForRegion = getHolidaysByRegion(region, year);
+  const upcoming = holidaysForRegion.find(
+    holiday => getHolidayDateForYear(holiday, year) >= day
   );
+
+  if (upcoming) return { holiday: upcoming, year };
+
+  return {
+    holiday: getHolidaysByRegion(region, year + 1)[0],
+    year: year + 1,
+  };
+}
+
+export function getCurrentOrNextHoliday(region: AppRegion = "all"): Holiday {
+  return getCurrentOrNextHolidayOccurrence(region).holiday;
+}
+
+export function getYearForHoliday(
+  holiday: Holiday,
+  region: AppRegion = "all",
+  today = new Date()
+): number {
+  const currentYear = today.getFullYear();
+  const occurrence = getCurrentOrNextHolidayOccurrence(region, today);
+  if (
+    occurrence.year !== currentYear &&
+    occurrence.holiday.id === holiday.id
+  ) {
+    return occurrence.year;
+  }
+  return currentYear;
 }
 
 export function getRandomGreeting(holiday: Holiday, except?: string): string {
@@ -23,31 +55,61 @@ export function getRandomGreeting(holiday: Holiday, except?: string): string {
 
 export function getNextHoliday(
   currentHoliday: Holiday,
-  region: AppRegion = "all"
-): Holiday {
-  const holidaysForRegion = getHolidaysByRegion(region);
+  region: AppRegion = "all",
+  year = new Date().getFullYear()
+): HolidayOccurrence {
+  const holidaysForRegion = getHolidaysByRegion(region, year);
   const currentIndex = holidaysForRegion.findIndex(
     holiday => holiday.id === currentHoliday.id
   );
 
-  return holidaysForRegion[
-    ((currentIndex === -1 ? 0 : currentIndex) + 1) % holidaysForRegion.length
-  ];
+  if (currentIndex === -1) {
+    return getAdjacentHolidayOutsideRegion(
+      currentHoliday,
+      region,
+      year,
+      1
+    );
+  }
+
+  if (currentIndex === holidaysForRegion.length - 1) {
+    return {
+      holiday: getHolidaysByRegion(region, year + 1)[0],
+      year: year + 1,
+    };
+  }
+
+  return { holiday: holidaysForRegion[currentIndex + 1], year };
 }
 
 export function getPreviousHoliday(
   currentHoliday: Holiday,
-  region: AppRegion = "all"
-): Holiday {
-  const holidaysForRegion = getHolidaysByRegion(region);
+  region: AppRegion = "all",
+  year = new Date().getFullYear()
+): HolidayOccurrence {
+  const holidaysForRegion = getHolidaysByRegion(region, year);
   const currentIndex = holidaysForRegion.findIndex(
     holiday => holiday.id === currentHoliday.id
   );
 
-  return holidaysForRegion[
-    ((currentIndex === -1 ? 0 : currentIndex) - 1 + holidaysForRegion.length) %
-      holidaysForRegion.length
-  ];
+  if (currentIndex === -1) {
+    return getAdjacentHolidayOutsideRegion(
+      currentHoliday,
+      region,
+      year,
+      -1
+    );
+  }
+
+  if (currentIndex === 0) {
+    const previousYearHolidays = getHolidaysByRegion(region, year - 1);
+    return {
+      holiday: previousYearHolidays[previousYearHolidays.length - 1],
+      year: year - 1,
+    };
+  }
+
+  return { holiday: holidaysForRegion[currentIndex - 1], year };
 }
 
 export function getHolidaysByRegion(
@@ -119,11 +181,10 @@ export interface HolidayDayOff {
   date: Date;
 }
 
-// These are limited to the recurring rules below, not a complete holiday calendar.
 export function getHolidayDaysOff(holiday: Holiday, year: number, region: AppRegion): HolidayDayOff[] {
   const date = getHolidayDateForYear(holiday, year);
   const days: HolidayDayOff[] = [];
-  const usFederal = ["new-year", "mlk-day", "presidents-day", "memorial-day", "juneteenth", "independence-day", "labor-day", "veterans-day", "thanksgiving", "christmas"];
+  const usFederal = ["new-year", "mlk-day", "presidents-day", "memorial-day", "juneteenth", "independence-day", "labor-day", "columbus-day", "veterans-day", "thanksgiving", "christmas"];
   if ((region === "all" || region === "US") && usFederal.includes(holiday.id)) {
     const offset = date.getDay() === 6 ? -1 : date.getDay() === 0 ? 1 : 0;
     days.push({ label: "US federal (most Mon-Fri workers)", date: new Date(year, date.getMonth(), date.getDate() + offset) });
@@ -131,9 +192,16 @@ export function getHolidayDaysOff(holiday: Holiday, year: number, region: AppReg
 
   if (region === "all" || region === "UK") {
     if (holiday.id === "new-year") {
+      const observed = getScotlandNewYearDaysOff(year);
       const offset = date.getDay() === 6 ? 2 : date.getDay() === 0 ? 1 : 0;
       days.push({ label: "England, Wales and Northern Ireland (usual rule)", date: new Date(year, 0, 1 + offset) });
-      days.push({ label: "Scotland (usual rule)", date: new Date(year, 0, 1 + (date.getDay() === 0 ? 2 : offset)) });
+      days.push({ label: "Scotland (usual rule)", date: observed.newYear });
+    }
+    if (holiday.id === "second-january") {
+      days.push({
+        label: "Scotland (usual rule)",
+        date: getScotlandNewYearDaysOff(year).secondJanuary,
+      });
     }
     const ukGeneral = ["good-friday", "early-may-bank-holiday", "spring-bank-holiday", "christmas", "boxing-day"];
     if (ukGeneral.includes(holiday.id)) {
@@ -147,12 +215,87 @@ export function getHolidayDaysOff(holiday: Holiday, year: number, region: AppReg
       const offset = date.getDay() === 6 ? 2 : date.getDay() === 0 ? 1 : 0;
       days.push({ label: "Northern Ireland bank holiday (usual rule)", date: new Date(year, date.getMonth(), date.getDate() + offset) });
     }
+    if (holiday.id === "battle-of-the-boyne") {
+      days.push({
+        label: "Northern Ireland bank holiday (usual rule)",
+        date: substituteWeekendHoliday(date),
+      });
+    }
+    if (holiday.id === "st-andrews") {
+      days.push({
+        label: "Scotland (usual rule)",
+        date: substituteWeekendHoliday(date),
+      });
+    }
     if (holiday.id === "summer-bank-holiday") {
       days.push({ label: "Scotland (usual rule)", date: getNthWeekdayOfMonth(year, 7, 1, 1) });
       days.push({ label: "England, Wales and Northern Ireland (usual rule)", date });
     }
   }
   return days;
+}
+
+function getAdjacentHolidayOutsideRegion(
+  currentHoliday: Holiday,
+  region: AppRegion,
+  year: number,
+  direction: 1 | -1
+): HolidayOccurrence {
+  const holidaysForRegion = getHolidaysByRegion(region, year);
+  const currentDate = getHolidayDateForYear(currentHoliday, year);
+  if (direction === 1) {
+    const next = holidaysForRegion.find(
+      holiday => getHolidayDateForYear(holiday, year) > currentDate
+    );
+    if (next) return { holiday: next, year };
+    return {
+      holiday: getHolidaysByRegion(region, year + 1)[0],
+      year: year + 1,
+    };
+  }
+
+  const previous = [...holidaysForRegion]
+    .reverse()
+    .find(holiday => getHolidayDateForYear(holiday, year) < currentDate);
+  if (previous) return { holiday: previous, year };
+  const previousYearHolidays = getHolidaysByRegion(region, year - 1);
+  return {
+    holiday: previousYearHolidays[previousYearHolidays.length - 1],
+    year: year - 1,
+  };
+}
+
+function getScotlandNewYearDaysOff(year: number): {
+  newYear: Date;
+  secondJanuary: Date;
+} {
+  const newYear = new Date(year, 0, 1);
+  const secondJanuary = new Date(year, 0, 2);
+  const observedNewYear =
+    newYear.getDay() === 6
+      ? new Date(year, 0, 3)
+      : newYear.getDay() === 0
+        ? new Date(year, 0, 2)
+        : newYear;
+  let observedSecondJanuary = substituteWeekendHoliday(secondJanuary);
+  if (observedSecondJanuary.getTime() === observedNewYear.getTime()) {
+    observedSecondJanuary = new Date(
+      observedSecondJanuary.getFullYear(),
+      observedSecondJanuary.getMonth(),
+      observedSecondJanuary.getDate() + 1
+    );
+  }
+  return { newYear: observedNewYear, secondJanuary: observedSecondJanuary };
+}
+
+function substituteWeekendHoliday(date: Date): Date {
+  if (date.getDay() === 6) {
+    return new Date(date.getFullYear(), date.getMonth(), date.getDate() + 2);
+  }
+  if (date.getDay() === 0) {
+    return new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1);
+  }
+  return date;
 }
 
 function isObservedIn(holiday: Holiday, region: CountryRegion): boolean {

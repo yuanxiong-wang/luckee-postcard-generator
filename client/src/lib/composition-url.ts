@@ -1,7 +1,8 @@
 import {
-  getCurrentOrNextHoliday,
+  getCurrentOrNextHolidayOccurrence,
   getHolidayById,
   getRandomGreeting,
+  getYearForHoliday,
   isAppRegion,
   isHolidayId,
   type AppRegion,
@@ -9,6 +10,7 @@ import {
 } from "./holidays.ts";
 import {
   getDefaultMessage,
+  MAX_GREETING_LENGTH,
   type PostcardLayout,
   type PostcardComposition,
 } from "./postcard-composition.ts";
@@ -28,6 +30,7 @@ export interface CompositionQuery {
   shortMessage?: string;
   region?: AppRegion;
   holidayId?: HolidayId;
+  year?: number;
   greeting?: string;
   backgroundStyle?: PostcardBackgroundId;
   fontStyle?: PostcardFontId;
@@ -47,8 +50,10 @@ export function parseCompositionSearch(search: string): CompositionQuery {
   if (region && isAppRegion(region)) query.region = region;
   const holidayId = params.get("h");
   if (holidayId && isHolidayId(holidayId)) query.holidayId = holidayId;
+  const year = Number(params.get("y"));
+  if (Number.isInteger(year) && year >= 1900 && year <= 2200) query.year = year;
   const greeting = params.get("g");
-  if (greeting) query.greeting = greeting.slice(0, 100);
+  if (greeting) query.greeting = greeting.slice(0, MAX_GREETING_LENGTH);
   const background = params.get("b");
   if (background && isPostcardBackgroundId(background)) {
     query.backgroundStyle = background;
@@ -64,6 +69,7 @@ export function serializeComposition(composition: PostcardComposition): string {
     title: composition.headline,
     message: composition.shortMessage,
     h: composition.holiday.id,
+    y: String(composition.year),
     r: composition.region,
     g: composition.greeting,
     b: composition.backgroundStyle,
@@ -81,9 +87,15 @@ export function compositionFromQuery(
   fallbackRegion: AppRegion
 ): PostcardComposition {
   const region = query.region ?? fallbackRegion;
+  const fallback = getCurrentOrNextHolidayOccurrence(region);
   const holiday =
     (query.holidayId ? getHolidayById(query.holidayId) : undefined) ??
-    getCurrentOrNextHoliday(region);
+    fallback.holiday;
+  const year =
+    query.year ??
+    (query.holidayId
+      ? getYearForHoliday(holiday, region)
+      : fallback.year);
 
   return {
     layout: query.layout ?? "classic",
@@ -91,6 +103,7 @@ export function compositionFromQuery(
     shortMessage: query.shortMessage ?? getDefaultMessage(holiday).shortMessage,
     region,
     holiday,
+    year,
     greeting: query.greeting?.trim() || getRandomGreeting(holiday),
     backgroundStyle: query.backgroundStyle ?? DEFAULT_POSTCARD_BACKGROUND,
     fontStyle: query.fontStyle ?? DEFAULT_POSTCARD_FONT,

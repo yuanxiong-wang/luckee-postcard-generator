@@ -57,15 +57,16 @@ export default function Home() {
                   {composition.holiday.id === "summer-bank-holiday" && "England, Wales & Northern Ireland: "}
                   {getHolidayDateForYear(
                     composition.holiday,
-                    new Date().getFullYear()
+                    composition.year
                   ).toLocaleDateString("en-US", {
+                    year: "numeric",
                     month: "long",
                     day: "numeric",
                   })}
                 </span>
                 {composition.holiday.id === "summer-bank-holiday" && (
                   <span>
-                    Scotland: {getHolidayDaysOff(composition.holiday, new Date().getFullYear(), "UK")[0].date.toLocaleDateString("en-US", { month: "long", day: "numeric" })}
+                    Scotland: {getHolidayDaysOff(composition.holiday, composition.year, "UK").find(day => day.label.startsWith("Scotland"))?.date.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })}
                   </span>
                 )}
                 <span>{composition.holiday.regions.join(" / ")}</span>
@@ -106,16 +107,22 @@ export default function Home() {
 
             <HolidayNavigation
               currentHoliday={composition.holiday}
-              onNext={() =>
-                studio.selectHoliday(
-                  getNextHoliday(composition.holiday, composition.region)
-                )
-              }
-              onPrevious={() =>
-                studio.selectHoliday(
-                  getPreviousHoliday(composition.holiday, composition.region)
-                )
-              }
+              onNext={() => {
+                const next = getNextHoliday(
+                  composition.holiday,
+                  composition.region,
+                  composition.year
+                );
+                studio.selectHoliday(next.holiday, next.year);
+              }}
+              onPrevious={() => {
+                const previous = getPreviousHoliday(
+                  composition.holiday,
+                  composition.region,
+                  composition.year
+                );
+                studio.selectHoliday(previous.holiday, previous.year);
+              }}
             />
 
             <PostcardStyleControls
@@ -191,8 +198,10 @@ export default function Home() {
         {panel === "calendar" && (
           <div className="mt-12">
             <HolidayCalendar
+              year={composition.year}
+              onYearChange={studio.setYear}
               onHolidaySelect={holiday => {
-                studio.selectHoliday(holiday);
+                studio.selectHoliday(holiday, composition.year);
                 studio.closePanel();
               }}
               currentHolidayId={composition.holiday.id}

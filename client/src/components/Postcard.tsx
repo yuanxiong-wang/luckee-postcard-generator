@@ -96,14 +96,14 @@ export const Postcard = forwardRef<HTMLDivElement, PostcardProps>(
       <div
         ref={ref}
         data-export-root
-        className="studio-postcard relative w-full aspect-[8.5/5.5] overflow-hidden"
+        className="studio-postcard postcard-classic relative w-full aspect-[8.5/5.5] overflow-hidden"
         style={background.surface}
       >
         {/* Overlay for better text readability */}
         <div className="absolute inset-0" style={background.overlay} />
 
         {/* Main content area with proper z-index */}
-        <div className="relative z-10 h-full flex flex-col justify-between p-6 md:p-12">
+        <div className="postcard-classic-content relative z-10 h-full flex flex-col justify-between">
           {/* Top section: Greeting */}
           <div className="flex-1 flex items-center justify-start">
             <h1
@@ -146,7 +146,7 @@ export const Postcard = forwardRef<HTMLDivElement, PostcardProps>(
 
         {/* Decorative divider line */}
         <div
-          className="absolute bottom-20 md:bottom-24 left-0 right-0 h-px z-20"
+          className="postcard-classic-divider absolute left-0 right-0 h-px z-20"
           style={{
             background: `linear-gradient(to right, ${background.dividerColor}00, ${background.dividerColor}, ${background.dividerColor}00)`,
             boxShadow: `0 0 10px ${background.dividerColor}70`,

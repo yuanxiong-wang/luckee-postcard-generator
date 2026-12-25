@@ -292,9 +292,17 @@
     padding: 0.35rem 0.7rem;
   }
 
+  .postcard-classic {
+    container-type: inline-size;
+  }
+
+  .postcard-classic-content {
+    padding: 6.5cqw;
+  }
+
   .postcard-greeting {
     font-family: Georgia, "Times New Roman", serif;
-    font-size: 3.5rem;
+    font-size: 8.4cqw;
     font-weight: 600;
     letter-spacing: 0;
     line-height: 0.96;
@@ -302,7 +310,7 @@
 
   .postcard-note {
     font-family: ui-sans-serif, system-ui, sans-serif;
-    font-size: 0.82rem;
+    font-size: 1.9cqw;
     font-weight: 600;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -310,10 +318,14 @@
 
   .postcard-signature {
     font-family: Georgia, "Times New Roman", serif;
-    font-size: 2.4rem;
+    font-size: 5.6cqw;
     font-style: italic;
     font-weight: 600;
     letter-spacing: 0;
+  }
+
+  .postcard-classic-divider {
+    bottom: 16cqw;
   }
 
   @media (max-width: 767px) {
@@ -323,14 +335,6 @@
 
     .studio-stage {
       padding: 1rem 0;
-    }
-
-    .postcard-greeting {
-      font-size: 2.15rem;
-    }
-
-    .postcard-signature {
-      font-size: 1.7rem;
     }
   }
 

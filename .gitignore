@@ -6,7 +6,6 @@
 dist/
 build/
 *.dist
-assets/
 
 # Environment variables
 .env

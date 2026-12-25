@@ -20,12 +20,15 @@ export function getDefaultMessage(holiday: Holiday) {
   };
 }
 
+export const MAX_GREETING_LENGTH = 100;
+
 export interface PostcardComposition {
   layout: PostcardLayout;
   headline: string;
   shortMessage: string;
   region: AppRegion;
   holiday: Holiday;
+  year: number;
   greeting: string;
   backgroundStyle: PostcardBackgroundId;
   fontStyle: PostcardFontId;

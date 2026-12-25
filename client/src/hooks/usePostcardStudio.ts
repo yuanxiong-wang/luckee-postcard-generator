@@ -8,7 +8,7 @@ import {
 } from "@/lib/composition-url";
 import { writeStoredRegion } from "@/lib/detect-region";
 import {
-  getCurrentOrNextHoliday,
+  getCurrentOrNextHolidayOccurrence,
   getHolidayById,
   getRandomGreeting,
   isAppRegion,
@@ -38,6 +38,7 @@ export type StudioPanel =
 function createComposition(
   holiday: Holiday,
   region: AppRegion,
+  year: number,
   styles?: Pick<PostcardComposition, "backgroundStyle" | "fontStyle" | "layout">
 ): PostcardComposition {
   return {
@@ -45,6 +46,7 @@ function createComposition(
     layout: styles?.layout ?? "classic",
     region,
     holiday,
+    year,
     greeting: getRandomGreeting(holiday),
     backgroundStyle: styles?.backgroundStyle ?? DEFAULT_POSTCARD_BACKGROUND,
     fontStyle: styles?.fontStyle ?? DEFAULT_POSTCARD_FONT,
@@ -86,16 +88,26 @@ export function usePostcardStudio() {
     setPanel(current => (current === next ? "none" : next));
   }, []);
 
-  const selectHoliday = useCallback((holiday: Holiday) => {
+  const selectHoliday = useCallback((holiday: Holiday, year?: number) => {
     setComposition(current =>
-      createComposition(holiday, current.region, current)
+      createComposition(holiday, current.region, year ?? current.year, current)
     );
+  }, []);
+
+  const setYear = useCallback((year: number) => {
+    setComposition(current => ({ ...current, year }));
   }, []);
 
   const setRegion = useCallback((region: AppRegion) => {
     writeStoredRegion(region);
+    const occurrence = getCurrentOrNextHolidayOccurrence(region);
     setComposition(current =>
-      createComposition(getCurrentOrNextHoliday(region), region, current)
+      createComposition(
+        occurrence.holiday,
+        region,
+        occurrence.year,
+        current
+      )
     );
   }, []);
 
@@ -154,16 +166,17 @@ export function usePostcardStudio() {
     if (!holiday) return;
 
     writeStoredRegion(favorite.region);
-    setComposition({
+    setComposition(current => ({
       region: favorite.region,
       holiday,
+      year: current.year,
       layout: favorite.layout,
       headline: favorite.headline,
       shortMessage: favorite.shortMessage,
       greeting: favorite.greeting,
       backgroundStyle: favorite.backgroundStyle,
       fontStyle: favorite.fontStyle,
-    });
+    }));
     setPanel("none");
   }, []);
 
@@ -173,6 +186,7 @@ export function usePostcardStudio() {
     closePanel,
     togglePanel,
     selectHoliday,
+    setYear,
     handleRegionChange,
     saveGreeting,
     saveMessage,

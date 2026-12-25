@@ -22,18 +22,21 @@ const MONTH_NAMES = [
 ] as const;
 
 interface HolidayCalendarProps {
+  year: number;
+  onYearChange: (year: number) => void;
   onHolidaySelect: (holiday: Holiday) => void;
   currentHolidayId?: string;
   region?: AppRegion;
 }
 
 export function HolidayCalendar({
+  year,
+  onYearChange,
   onHolidaySelect,
   currentHolidayId,
   region = "all",
 }: HolidayCalendarProps) {
   const [expandedMonth, setExpandedMonth] = useState<number | null>(null);
-  const [year, setYear] = useState(() => new Date().getFullYear());
   const holidaysByMonth = useMemo(() => {
     const grouped: Holiday[][] = Array.from({ length: 12 }, () => []);
     for (const holiday of getHolidaysByRegion(region, year)) {
@@ -47,12 +50,12 @@ export function HolidayCalendar({
       <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
         <h2 className="text-2xl font-bold text-foreground">Holiday Calendar</h2>
         <div className="flex items-center gap-3">
-          <button type="button" onClick={() => setYear(year - 1)} aria-label="Previous year" className="rounded border px-3 py-1">&lsaquo;</button>
+          <button type="button" onClick={() => onYearChange(year - 1)} aria-label="Previous year" className="rounded border px-3 py-1">&lsaquo;</button>
           <span aria-live="polite" className="font-semibold">{year}</span>
-          <button type="button" onClick={() => setYear(year + 1)} aria-label="Next year" className="rounded border px-3 py-1">&rsaquo;</button>
+          <button type="button" onClick={() => onYearChange(year + 1)} aria-label="Next year" className="rounded border px-3 py-1">&rsaquo;</button>
         </div>
       </div>
-      <p className="mb-6 text-sm text-muted-foreground">Occasion dates guide greetings. Days off shown are typical US federal or UK bank holidays; local rules and exceptional holidays can differ. Canadian days off vary by province and employer.</p>
+      <p className="mb-6 text-sm text-muted-foreground">Occasion dates guide greetings. Days off shown are typical US federal holidays, including Columbus Day, and UK bank holidays such as Scotland’s 2 January and St Andrew’s Day and Northern Ireland’s Battle of the Boyne. Local rules and exceptional holidays can differ. Canadian days off vary by province and employer.</p>
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
         {MONTH_NAMES.map((month, monthIndex) => {
@@ -99,6 +102,9 @@ export function HolidayCalendar({
                         )}
                       </div>
                       {holiday.id === "summer-bank-holiday" && <div className="text-xs opacity-75">Occasion above: England, Wales and Northern Ireland</div>}
+                      {holiday.id === "second-january" && <div className="text-xs opacity-75">Scotland bank holiday</div>}
+                      {holiday.id === "st-andrews" && <div className="text-xs opacity-75">Scotland bank holiday</div>}
+                      {holiday.id === "battle-of-the-boyne" && <div className="text-xs opacity-75">Northern Ireland bank holiday</div>}
                       {getHolidayDaysOff(holiday, year, region).map(day => (
                         <div key={day.label} className="mt-1 text-xs opacity-75">
                           {day.label}: {day.date.toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" })}

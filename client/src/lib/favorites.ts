@@ -1,5 +1,6 @@
 import {
   getDefaultMessage,
+  MAX_GREETING_LENGTH,
   type PostcardLayout,
   type PostcardComposition,
 } from "./postcard-composition";
@@ -108,7 +109,7 @@ function normalizeFavorite(value: unknown): FavoritePostcard | null {
       typeof favorite.shortMessage === "string"
         ? favorite.shortMessage.slice(0, 220)
         : getDefaultMessage(getHolidayById(holidayId)!).shortMessage,
-    greeting: favorite.greeting,
+    greeting: favorite.greeting.slice(0, MAX_GREETING_LENGTH),
     backgroundStyle,
     fontStyle,
   };
@@ -149,7 +150,7 @@ export function saveFavorite(
       layout: composition.layout,
       headline: composition.headline,
       shortMessage: composition.shortMessage,
-      greeting: composition.greeting,
+      greeting: composition.greeting.slice(0, MAX_GREETING_LENGTH),
       backgroundStyle: composition.backgroundStyle,
       fontStyle: composition.fontStyle,
     };

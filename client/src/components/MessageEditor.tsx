@@ -76,7 +76,7 @@ export function MessageEditor({
       return;
     }
 
-    onSave(message);
+    onSave(message.trim());
   };
 
   return (

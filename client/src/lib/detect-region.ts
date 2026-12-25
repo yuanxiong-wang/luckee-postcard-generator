@@ -35,6 +35,45 @@ const CANADIAN_TIMEZONES = new Set([
   "America/Coral_Harbour",
 ]);
 
+const US_TIMEZONES = new Set([
+  "America/New_York",
+  "America/Detroit",
+  "America/Kentucky/Louisville",
+  "America/Kentucky/Monticello",
+  "America/Indiana/Indianapolis",
+  "America/Indiana/Vincennes",
+  "America/Indiana/Winamac",
+  "America/Indiana/Marengo",
+  "America/Indiana/Petersburg",
+  "America/Indiana/Vevay",
+  "America/Indiana/Tell_City",
+  "America/Indiana/Knox",
+  "America/Chicago",
+  "America/Menominee",
+  "America/North_Dakota/Center",
+  "America/North_Dakota/New_Salem",
+  "America/North_Dakota/Beulah",
+  "America/Denver",
+  "America/Boise",
+  "America/Phoenix",
+  "America/Los_Angeles",
+  "America/Anchorage",
+  "America/Juneau",
+  "America/Sitka",
+  "America/Metlakatla",
+  "America/Yakutat",
+  "America/Nome",
+  "America/Adak",
+  "Pacific/Honolulu",
+  "America/Puerto_Rico",
+  "America/St_Thomas",
+  "Pacific/Guam",
+  "Pacific/Saipan",
+  "Pacific/Pago_Pago",
+  "Pacific/Midway",
+  "Pacific/Wake",
+]);
+
 export function detectRegion(
   locale = typeof navigator === "undefined" ? "" : navigator.language,
   timeZone = typeof Intl === "undefined"
@@ -48,11 +87,7 @@ export function detectRegion(
 
   if (timeZone === "Europe/London" || timeZone === "Europe/Belfast") return "UK";
   if (CANADIAN_TIMEZONES.has(timeZone)) return "CA";
-  if (
-    timeZone.startsWith("America/") ||
-    timeZone === "Pacific/Honolulu" ||
-    timeZone.startsWith("US/")
-  ) {
+  if (US_TIMEZONES.has(timeZone) || timeZone.startsWith("US/")) {
     return "US";
   }
 
